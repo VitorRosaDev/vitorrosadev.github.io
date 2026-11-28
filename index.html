@@ -1,14 +1,681 @@
 <!doctype html>
-<html lang="Pt-br">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico" />
-    <meta name="viewport" content="initial-scale=1, width=device-width" />
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Vitor Rosa Dev · Em construção</title>
+  <meta name="description" content="Vitor Rosa, Full Stack Developer. Um portfólio novo está em construção." />
+  <meta name="theme-color" content="#080b14" />
+  <meta property="og:title" content="Vitor Rosa Dev · Em construção" />
+  <meta property="og:description" content="Um portfólio novo está em construção." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://vitorrosadev.github.io/" />
+  <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico" />
+  <style>
+    :root {
+      --bg: #080b14;
+      --ink: #eef2ff;
+      --muted: #9aa6c4;
+      --amber: #ffb627;
+      --line: rgba(160, 180, 255, .14);
+      --mx: 50%;
+      --my: 35%;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg); }
+    body {
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
 
-    <title>Vitor Rosa Dev</title>
-    <script type="module" crossorigin src="/assets/index-CVdQE7kx.js"></script>
-  </head>
-  <body>
-    <div id="root"></div>
-  </body>
+    main {
+      position: relative;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    /* Fundo: planta baixa + lanterna que segue o cursor */
+    main::before, main::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+    }
+    main::before {
+      background:
+        radial-gradient(520px circle at var(--mx) var(--my), rgba(88, 116, 255, .17), transparent 70%),
+        radial-gradient(900px 600px at 10% 110%, rgba(255, 94, 58, .13), transparent 70%),
+        radial-gradient(800px 500px at 95% -10%, rgba(120, 70, 255, .14), transparent 70%);
+    }
+    main::after {
+      background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px),
+        linear-gradient(rgba(160, 180, 255, .07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(160, 180, 255, .07) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      -webkit-mask-image: radial-gradient(430px circle at var(--mx) var(--my), #000, rgba(0, 0, 0, .22) 75%);
+              mask-image: radial-gradient(430px circle at var(--mx) var(--my), #000, rgba(0, 0, 0, .22) 75%);
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      touch-action: pan-y;
+      cursor: crosshair;
+    }
+    canvas.can-grab { cursor: grab; }
+    canvas.grabbing { cursor: grabbing; }
+
+    header, .stage, .info, footer { position: relative; z-index: 1; pointer-events: none; }
+    a, button, .chip { pointer-events: auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 20px;
+      padding: 22px clamp(18px, 4vw, 48px);
+    }
+    .brand { font-weight: 650; letter-spacing: .01em; }
+    .brand span { display: block; color: var(--muted); font-weight: 400; font-size: .82rem; }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      background: rgba(13, 18, 34, .72);
+      font-size: .78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 12px var(--amber);
+      animation: blink 1.6s ease-in-out infinite;
+    }
+    @keyframes blink { 50% { opacity: .3; } }
+    .meter { width: 72px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+    .meter i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ffb627, #ff5e7a); transform-origin: left; }
+    #pct { min-width: 4ch; color: var(--ink); }
+
+    h1 {
+      position: absolute;
+      width: 1px; height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .stage { flex: 1 1 auto; min-height: 220px; margin: 0 clamp(16px, 12vw, 190px); }
+
+    .info { text-align: center; padding: 8px 20px 0; }
+    .lead { font-size: clamp(1.05rem, 2.4vw, 1.4rem); font-weight: 300; text-wrap: balance; }
+    .hint { margin-top: 8px; color: var(--muted); font-size: .85rem; text-wrap: balance; }
+
+    nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(17, 23, 42, .78);
+      color: var(--ink);
+      font: inherit;
+      font-size: .9rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform .2s, border-color .2s, background .2s;
+    }
+    .btn:hover { transform: translateY(-2px); border-color: rgba(255, 182, 39, .65); background: rgba(31, 39, 66, .9); }
+    .btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+    .btn svg { width: 18px; height: 18px; fill: currentColor; }
+    .btn.primary { background: linear-gradient(110deg, #ffb627, #ff7a45); border-color: transparent; color: #190d02; font-weight: 650; }
+
+    footer { text-align: center; padding: 22px 16px 34px; color: #6f7b9c; font-size: .76rem; }
+
+    .tape {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 8px;
+      z-index: 2;
+      background: repeating-linear-gradient(-45deg, var(--amber) 0 14px, #12151f 14px 28px);
+      background-size: 39.6px 100%;
+      animation: tape 1.4s linear infinite;
+    }
+    @keyframes tape { to { background-position-x: 39.6px; } }
+
+    @media (max-width: 560px) {
+      .stage { margin: 0 14px; min-height: 240px; }
+      nav { margin-top: 18px; }
+      .btn { padding: 10px 15px; }
+    }
+    @media (max-height: 640px) {
+      header { padding-block: 12px; }
+      .stage { min-height: 170px; }
+      nav { margin-top: 12px; }
+      footer { padding-block: 12px 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .dot, .tape { animation: none; }
+      .btn { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <canvas id="obra" aria-hidden="true"></canvas>
+
+    <header>
+      <div class="brand">Vitor Rosa<span>Full Stack Developer</span></div>
+      <div class="chip" aria-hidden="true">
+        <i class="dot"></i> Obra em andamento
+        <span class="meter"><i id="bar"></i></span>
+        <span id="pct">0%</span>
+      </div>
+    </header>
+
+    <h1>Em construção</h1>
+    <div class="stage" id="stage"></div>
+
+    <section class="info">
+      <p class="lead">Um portfólio novo está sendo erguido, bloco por bloco.</p>
+      <p class="hint">Arraste a bola de demolição ou toque na tela para arremessar. Pode quebrar à vontade: a obra se reconstrói.</p>
+      <nav aria-label="Contato">
+        <button class="btn primary" id="smash" type="button">Demolir</button>
+        <a class="btn" href="https://github.com/VitorRosaDev" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.500 3.300-1.200 3.300-1.200.6 1.700.2 2.900.1 3.200.8.800 1.200 1.900 1.200 3.200 0 4.600-2.800 5.600-5.500 5.900.4.400.8 1.100.8 2.200v3.300c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>
+          GitHub
+        </a>
+        <a class="btn" href="https://www.linkedin.com/in/vitorrosadev/" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 20.5h-3.5v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.4V9h3.4v1.6c.5-.9 1.600-1.900 3.400-1.900 3.600 0 4.300 2.400 4.300 5.500v6.300zM5.300 7.400a2.100 2.100 0 1 1 0-4.100 2.100 2.100 0 0 1 0 4.100zm1.800 13.100H3.6V9h3.500v11.500zM22.2 0H1.8C.8 0 0 .8 0 1.700v20.600C0 23.2.8 24 1.8 24h20.4c1 0 1.8-.8 1.8-1.700V1.700C24 .8 23.200 0 22.200 0z"/></svg>
+          LinkedIn
+        </a>
+        <a class="btn" href="mailto:vitor.rosa.dev@outlook.com">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
+          E-mail
+        </a>
+        <a class="btn" href="/Vitor-Rosa.pdf" download>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+          Currículo
+        </a>
+      </nav>
+    </section>
+
+    <footer>© 2026 Vitor Rosa</footer>
+    <div class="tape" aria-hidden="true"></div>
+  </main>
+
+  <script>
+  (() => {
+    const main = document.querySelector('main');
+    const canvas = document.getElementById('obra');
+    const ctx = canvas.getContext('2d');
+    const stage = document.getElementById('stage');
+    const bar = document.getElementById('bar');
+    const pct = document.getElementById('pct');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const GRAVITY = 1900;
+    const REBUILD_AFTER = 2.6;   // segundos sem impacto até a reconstrução começar
+    const STIFF = 60;            // rigidez da corda
+    const SETTLED = 0, FLYING = 1, LOOSE = 2, RESTING = 3;
+    const PALETTE = Array.from({ length: 28 }, (_, i) => {
+      const stops = [[255, 202, 58], [255, 126, 61], [255, 82, 130], [150, 108, 255]];
+      const t = i / 27 * (stops.length - 1);
+      const k = Math.min(Math.floor(t), stops.length - 2);
+      const c = stops[k].map((v, j) => Math.round(v + (stops[k + 1][j] - v) * (t - k)));
+      return `rgb(${c.join(',')})`;
+    });
+
+    let W = 0, H = 0, size = 6, floor = 0;
+    let blocks = [], dust = [], heap = [];
+    let clock = 0, lastHit = -99, shake = 0, last = 0;
+    let touched = false, demoDone = false;
+
+    const ball = { x: 0, y: 0, vx: 0, vy: 0, r: 34, ax: 0, ay: -30, len: 300, held: false, free: 0 };
+    const pointer = { x: 0, y: 0, vx: 0, vy: 0, t: 0 };
+
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    /* ---------- Montagem ---------- */
+    function sampleText(box) {
+      const off = document.createElement('canvas');
+      off.width = Math.max(1, Math.round(box.w));
+      off.height = Math.max(1, Math.round(box.h));
+      const o = off.getContext('2d', { willReadFrequently: true });
+      const font = px => `900 ${px}px "Segoe UI Black", "Segoe UI", system-ui, "Arial Black", sans-serif`;
+      const lines = ['EM', 'CONSTRUÇÃO'];
+
+      o.font = font(100);
+      const m = lines.map(l => o.measureText(l));
+      const widest = Math.max(...m.map(x => x.width));
+      const heights = m.map(x => x.actualBoundingBoxAscent + x.actualBoundingBoxDescent);
+      const gap = 12;
+      const total = heights[0] + heights[1] + gap;
+      const px = Math.min(100 * off.width * .98 / widest, 100 * off.height * .94 / total);
+      const k = px / 100;
+
+      o.font = font(px);
+      o.textAlign = 'center';
+      o.fillStyle = '#fff';
+      let y = (off.height - total * k) / 2;
+      lines.forEach((line, i) => {
+        o.fillText(line, off.width / 2, y + m[i].actualBoundingBoxAscent * k);
+        y += (heights[i] + gap) * k;
+      });
+
+      size = Math.max(3, Math.round(px / 21));
+      const data = o.getImageData(0, 0, off.width, off.height).data;
+      const points = [];
+      for (let gy = size >> 1; gy < off.height; gy += size) {
+        for (let gx = size >> 1; gx < off.width; gx += size) {
+          if (data[(gy * off.width + gx) * 4 + 3] > 120) points.push([box.x + gx, box.y + gy]);
+        }
+      }
+      return points;
+    }
+
+    function build(animate) {
+      const m = main.getBoundingClientRect();
+      const s = stage.getBoundingClientRect();
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      W = m.width; H = m.height;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const box = { x: s.left - m.left, y: s.top - m.top, w: s.width, h: s.height };
+      const points = sampleText(box);
+      const minX = Math.min(...points.map(p => p[0]));
+      const maxX = Math.max(...points.map(p => p[0]));
+      const maxY = Math.max(...points.map(p => p[1]));
+      floor = H - 8;
+      heap = new Array(Math.ceil(W / size) + 1).fill(0);
+      dust = [];
+
+      blocks = points.map(([hx, hy]) => {
+        const b = {
+          hx, hy, x: hx, y: hy, vx: 0, vy: 0, a: 0, va: 0, state: SETTLED,
+          color: Math.min(27, Math.floor((hx - minX) / (maxX - minX + 1) * 28)),
+        };
+        if (animate) fly(b, hx + rand(-90, 90), -rand(20, 220), (maxY - hy) / 190 + rand(0, .45), rand(.7, 1.15));
+        return b;
+      });
+
+      // A bola descansa ao lado do texto; em telas estreitas, acima dele.
+      const margin = W - (box.x + box.w);
+      const narrow = margin < 90;
+      ball.r = Math.max(20, Math.min(38, W / 34));
+      ball.ax = narrow ? W - ball.r - 14 : box.x + box.w + margin * .48;
+      ball.len = narrow ? Math.max(70, box.y - ball.r * .4) : box.y + box.h * .5 + 30;
+      ball.x = ball.ax; ball.y = ball.ay + ball.len + GRAVITY / STIFF;   // já com a corda cedida
+      ball.vx = ball.vy = 0;
+      ball.held = false;
+      ball.free = 0;
+    }
+
+    function fly(b, fromX, fromY, delay, dur) {
+      b.state = FLYING;
+      b.x = b.sx = fromX;
+      b.y = b.sy = fromY;
+      b.sa = b.a;
+      b.t0 = clock + delay;
+      b.dur = dur;
+    }
+
+    function rebuild() {
+      let lowest = 0;
+      for (const b of blocks) if (b.state >= LOOSE) lowest = Math.max(lowest, b.hy);
+      for (const b of blocks) {
+        if (b.state < LOOSE) continue;
+        fly(b, b.x, b.y, (lowest - b.hy) / 240 + rand(0, .5), rand(.8, 1.3));
+      }
+      heap.fill(0);
+    }
+
+    /* ---------- Física ---------- */
+    function throwAt(x, y, power = 1) {
+      const dx = x - ball.x, dy = y - ball.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const speed = Math.min(2300, 650 + d * 2.4) * power;
+      ball.vx = dx / d * speed;
+      ball.vy = dy / d * speed;
+      // a corda folga o suficiente para a bola passar um pouco do alvo
+      ball.free = Math.min(.7, (d + 140) / speed);
+    }
+
+    function demolish() {
+      const s = stage.getBoundingClientRect(), m = main.getBoundingClientRect();
+      throwAt(
+        s.left - m.left + s.width * rand(.18, .62),
+        s.top - m.top + s.height * rand(.35, .75),
+        1.15
+      );
+    }
+
+    function stepBall(dt) {
+      if (ball.held) {
+        const nx = ball.x + (pointer.x - ball.x) * Math.min(1, dt * 28);
+        const ny = ball.y + (pointer.y - ball.y) * Math.min(1, dt * 28);
+        ball.vx = (nx - ball.x) / dt;
+        ball.vy = (ny - ball.y) / dt;
+        ball.x = nx; ball.y = ny;
+        return;
+      }
+      const flying = ball.free > 0;
+      ball.free -= dt;
+      ball.vy += GRAVITY * (flying ? .15 : 1) * dt;
+      const dx = ball.x - ball.ax, dy = ball.y - ball.ay;
+      const d = Math.hypot(dx, dy) || 1;
+      if (!flying && d > ball.len) {    // a corda só puxa quando está esticada
+        const nx = dx / d, ny = dy / d;
+        const radial = ball.vx * nx + ball.vy * ny;
+        const pull = Math.min((d - ball.len) * STIFF, 6000) + radial * 5;
+        ball.vx -= nx * pull * dt;
+        ball.vy -= ny * pull * dt;
+      }
+      const drag = Math.exp(-.42 * dt);
+      ball.vx *= drag; ball.vy *= drag;
+      ball.x += ball.vx * dt;
+      ball.y += ball.vy * dt;
+
+      if (ball.x < ball.r) { ball.x = ball.r; ball.vx = Math.abs(ball.vx) * .7; }
+      if (ball.x > W - ball.r) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx) * .7; }
+      if (ball.y < ball.r) { ball.y = ball.r; ball.vy = Math.abs(ball.vy) * .5; }
+      if (ball.y > floor - ball.r) { ball.y = floor - ball.r; ball.vy = -Math.abs(ball.vy) * .55; }
+    }
+
+    function collide() {
+      const speed = Math.hypot(ball.vx, ball.vy);
+      if (speed < 110) return;
+      const reach = ball.r + size * .5;
+      let hits = 0;
+      for (const b of blocks) {
+        if (b.state === RESTING) continue;
+        if (b.state === FLYING && clock < b.t0) continue;
+        const dx = b.x - ball.x, dy = b.y - ball.y;
+        if (Math.abs(dx) > reach || Math.abs(dy) > reach) continue;
+        const d = Math.hypot(dx, dy);
+        if (d > reach) continue;
+        const push = 90 + speed * .3;
+        if (b.state !== LOOSE) hits++;
+        b.state = LOOSE;
+        b.vx = ball.vx * rand(.25, .75) + (dx / (d || 1)) * push + rand(-80, 80);
+        b.vy = ball.vy * rand(.25, .75) + (dy / (d || 1)) * push - rand(40, 260);
+        b.va = rand(-14, 14);
+      }
+      if (!hits) return;
+      lastHit = clock;
+      if (!ball.held) {
+        const loss = Math.max(.9, 1 - hits * .0025);
+        ball.vx *= loss; ball.vy *= loss;
+      }
+      if (!calm) {
+        shake = Math.min(9, shake + hits * .22);
+        for (let i = 0; i < Math.min(hits, 8) && dust.length < 140; i++) {
+          dust.push({
+            x: ball.x + rand(-ball.r, ball.r), y: ball.y + rand(-ball.r, ball.r),
+            vx: rand(-90, 90), vy: rand(-110, 40), r: rand(3, 11), life: 1,
+          });
+        }
+      }
+    }
+
+    function stepBlocks(dt) {
+      for (const b of blocks) {
+        if (b.state === FLYING) {
+          const t = (clock - b.t0) / b.dur;
+          if (t <= 0) continue;
+          if (t >= 1) { b.state = SETTLED; b.x = b.hx; b.y = b.hy; b.a = 0; continue; }
+          const e = ease(t);
+          b.x = b.sx + (b.hx - b.sx) * e;
+          b.y = b.sy + (b.hy - b.sy) * e - Math.sin(t * Math.PI) * 46;
+          b.a = b.sa * (1 - e);
+        } else if (b.state === LOOSE) {
+          b.vy += GRAVITY * dt;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          b.a += b.va * dt;
+          if (b.x < size) { b.x = size; b.vx = Math.abs(b.vx) * .5; }
+          if (b.x > W - size) { b.x = W - size; b.vx = -Math.abs(b.vx) * .5; }
+          const col = Math.max(0, Math.min(heap.length - 1, Math.floor(b.x / size)));
+          const ground = floor - heap[col] - size / 2;
+          if (b.y >= ground && b.vy > 0) {
+            b.y = ground;
+            if (b.vy > 220) { b.vy *= -.32; b.vx *= .7; b.va *= .6; }
+            else {                       // vira entulho e empilha
+              b.state = RESTING;
+              b.a = rand(-.25, .25);
+              // escorrega para a coluna vizinha mais baixa, formando montes
+              let low = col;
+              for (let n = Math.max(0, col - 4); n <= Math.min(heap.length - 1, col + 4); n++) {
+                if (heap[n] < heap[low]) low = n;
+              }
+              b.x = (low + .5) * size;
+              b.y = floor - heap[low] - size / 2;
+              heap[low] = Math.min(heap[low] + size * .85, size * 12);
+            }
+          }
+        }
+      }
+    }
+
+    /* ---------- Desenho ---------- */
+    function drawBlocks() {
+      const side = size - 1;
+      const still = Array.from({ length: PALETTE.length }, () => []);
+      const moving = [];
+      for (const b of blocks) (b.state === SETTLED ? still[b.color] : moving).push(b);
+
+      still.forEach((list, i) => {
+        ctx.fillStyle = PALETTE[i];
+        for (const b of list) ctx.fillRect(b.x - side / 2, b.y - side / 2, side, side);
+      });
+      ctx.fillStyle = 'rgba(255,255,255,.28)';
+      for (const list of still) for (const b of list) ctx.fillRect(b.x - side / 2, b.y - side / 2, side, 1);
+
+      for (const b of moving) {
+        if (b.state === FLYING && clock < b.t0 && b.y < 0) continue;
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.a);
+        ctx.globalAlpha = b.state === RESTING ? .62 : 1;
+        ctx.fillStyle = PALETTE[b.color];
+        ctx.fillRect(-side / 2, -side / 2, side, side);
+        ctx.restore();
+      }
+    }
+
+    function drawBall() {
+      const { x, y, r, ax, ay } = ball;
+      const d = Math.hypot(x - ax, y - ay);
+      const sag = Math.max(0, ball.len - d) * .45;
+
+      // corrente
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.quadraticCurveTo((ax + x) / 2, (ay + y) / 2 + sag, x, y);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#343c57';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.setLineDash([2, 9]);
+      ctx.strokeStyle = '#a7b3d6';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // sombra e esfera
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,.6)';
+      ctx.shadowBlur = 28;
+      ctx.shadowOffsetY = 12;
+      const g = ctx.createRadialGradient(x - r * .38, y - r * .42, r * .05, x, y, r);
+      g.addColorStop(0, '#e4eaff');
+      g.addColorStop(.18, '#8994b8');
+      g.addColorStop(.6, '#343c58');
+      g.addColorStop(1, '#141928');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(255,182,39,.55)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y, r - 1, .1, Math.PI * .75);
+      ctx.stroke();
+
+      // convite para interagir
+      if (!touched && !calm) {
+        const p = (clock * .75) % 1;
+        ctx.strokeStyle = `rgba(255,182,39,${(1 - p) * .6})`;
+        ctx.beginPath();
+        ctx.arc(x, y, r + 4 + p * 22, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    function render(dt) {
+      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      if (shake > .2) ctx.translate(rand(-shake, shake), rand(-shake, shake));
+      shake *= Math.exp(-9 * dt);
+
+      drawBlocks();
+
+      for (let i = dust.length - 1; i >= 0; i--) {
+        const p = dust[i];
+        p.life -= dt * 1.3;
+        if (p.life <= 0) { dust.splice(i, 1); continue; }
+        p.x += p.vx * dt; p.y += p.vy * dt; p.r += dt * 14;
+        ctx.fillStyle = `rgba(200,208,235,${p.life * .13})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      drawBall();
+      ctx.restore();
+    }
+
+    let shown = -1;
+    function updateMeter() {
+      let done = 0;
+      for (const b of blocks) if (b.state === SETTLED) done++;
+      const value = blocks.length ? Math.floor(done / blocks.length * 100) : 100;
+      if (value === shown) return;
+      shown = value;
+      pct.textContent = value + '%';
+      bar.style.transform = `scaleX(${value / 100})`;
+    }
+
+    function frame(now) {
+      const dt = Math.min(.033, (now - last) / 1000 || .016);
+      last = now;
+      clock += dt;
+
+      const steps = 4;
+      for (let i = 0; i < steps; i++) { stepBall(dt / steps); collide(); }
+      stepBlocks(dt);
+
+      if (!ball.held && clock - lastHit > REBUILD_AFTER && blocks.some(b => b.state >= LOOSE)) rebuild();
+
+      // uma demonstração, caso ninguém tenha mexido ainda
+      if (!calm && !touched && !demoDone && clock > 4.6) { demoDone = true; demolish(); }
+
+      render(dt);
+      updateMeter();
+      requestAnimationFrame(frame);
+    }
+
+    /* ---------- Interação ---------- */
+    function locate(e) {
+      const m = main.getBoundingClientRect();
+      return { x: e.clientX - m.left, y: e.clientY - m.top };
+    }
+    const onBall = p => Math.hypot(p.x - ball.x, p.y - ball.y) < ball.r + 18;
+
+    addEventListener('pointermove', e => {
+      main.style.setProperty('--mx', locate(e).x + 'px');
+      main.style.setProperty('--my', locate(e).y + 'px');
+      Object.assign(pointer, locate(e));
+      if (!ball.held) canvas.classList.toggle('can-grab', onBall(pointer));
+    });
+
+    let press = null;
+    canvas.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      const p = locate(e);
+      Object.assign(pointer, p);
+      touched = true;
+      if (onBall(p)) {
+        ball.held = true;
+        ball.free = 0;
+        canvas.setPointerCapture(e.pointerId);
+        canvas.classList.add('grabbing');
+      } else {
+        press = p;
+      }
+    });
+
+    function release() {
+      if (!ball.held) return;
+      ball.held = false;
+      canvas.classList.remove('grabbing');
+      const speed = Math.hypot(ball.vx, ball.vy);
+      if (speed > 2600) { ball.vx *= 2600 / speed; ball.vy *= 2600 / speed; }
+    }
+    canvas.addEventListener('pointerup', e => {
+      const p = locate(e);
+      // clique/toque parado arremessa; arrastar (rolagem) não
+      if (press && !ball.held && Math.hypot(p.x - press.x, p.y - press.y) < 12) throwAt(p.x, p.y);
+      press = null;
+      release();
+    });
+    canvas.addEventListener('pointercancel', () => { press = null; release(); });
+
+    // no toque, só bloqueia a rolagem quando o dedo está na bola
+    canvas.addEventListener('touchstart', e => {
+      if (onBall(locate(e.touches[0]))) e.preventDefault();
+    }, { passive: false });
+
+    document.getElementById('smash').addEventListener('click', () => { touched = true; demolish(); });
+
+    let timer, lastSize = '';
+    new ResizeObserver(() => {
+      const key = `${Math.round(main.clientWidth)}x${Math.round(main.clientHeight)}`;
+      if (!lastSize || key === lastSize) return;
+      lastSize = key;
+      clearTimeout(timer);
+      timer = setTimeout(() => build(false), 180);
+    }).observe(main);
+
+    (document.fonts?.ready ?? Promise.resolve()).then(() => {
+      build(!calm);
+      lastSize = `${Math.round(main.clientWidth)}x${Math.round(main.clientHeight)}`;
+      requestAnimationFrame(frame);
+    });
+  })();
+  </script>
+</body>
 </html>
