@@ -113,6 +113,14 @@
     .meter { width: 72px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .1); overflow: hidden; }
     .meter i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ffb627, #ff5e7a); transform-origin: left; }
     #pct { min-width: 4ch; color: var(--ink); }
+    .toggles { display: flex; gap: 8px; }
+    .toggle { font: inherit; font-size: .78rem; cursor: pointer; transition: border-color .2s, color .2s; }
+    .toggle[aria-pressed="true"] { border-color: rgba(255, 182, 39, .65); color: var(--ink); }
+    @media (hover: hover) { .toggle:hover { background: rgba(31, 39, 66, .9); } }
+    .toggle:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+    .toggle svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .toggle .on, .toggle[aria-pressed="true"] .off { display: none; }
+    .toggle[aria-pressed="true"] .on { display: inline; }
 
     h1 {
       position: absolute;
@@ -189,6 +197,25 @@
         <span class="meter"><i id="bar"></i></span>
         <span id="pct">0%</span>
       </div>
+      <div class="toggles">
+        <button class="chip toggle" id="som" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4z"/>
+            <path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
+            <path class="off" d="m16 9 6 6m0-6-6 6"/>
+          </svg>
+          Efeitos
+        </button>
+        <button class="chip toggle" id="musica" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 18V5l11-2v13"/>
+            <circle cx="6" cy="18" r="3"/>
+            <circle cx="17" cy="16" r="3"/>
+            <path class="off" d="M3 3l18 18"/>
+          </svg>
+          Música
+        </button>
+      </div>
     </header>
 
     <h1>Em construção</h1>
@@ -247,13 +274,279 @@
     let W = 0, H = 0, size = 6, floor = 0;
     let blocks = [], dust = [], heap = [];
     let clock = 0, lastHit = -99, shake = 0, last = 0;
-    let touched = false, demoDone = false;
+    let touched = false, demoDone = false, broken = false;
 
     const ball = { x: 0, y: 0, vx: 0, vy: 0, r: 34, ax: 0, ay: -30, len: 300, held: false, free: 0 };
     const pointer = { x: 0, y: 0, vx: 0, vy: 0, t: 0 };
 
     const rand = (a, b) => a + Math.random() * (b - a);
     const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    /* ---------- Música: chiptune original, 16 compassos em loop ---------- */
+    const SONG = (() => {
+      // melodia em colcheias: nota, "-" sustenta, "." silêncio
+      const bars = [
+        ['C',  'E5 G5 C6 -  G5 -  E5 G5'],
+        ['G',  'D5 -  G5 B5 -  A5 G5 -'],
+        ['Am', 'C5 E5 A5 -  E5 -  C5 E5'],
+        ['F',  'F5 -  A5 G5 F5 E5 D5 -'],
+        ['C',  'E5 G5 C6 -  D6 C6 G5 -'],
+        ['G',  'B5 -  D6 B5 G5 -  D5 G5'],
+        ['F',  'A5 -  C6 A5 F5 A5 C6 -'],
+        ['G',  'B5 A5 G5 -  D5 G5 B5 .'],
+        ['Am', 'A5 .  A5 C6 B5 A5 E5 -'],
+        ['F',  'F5 .  F5 A5 G5 F5 C5 -'],
+        ['C',  'G5 .  G5 C6 E6 -  C6 -'],
+        ['G',  'D6 -  B5 G5 -  -  .  .'],
+        ['Am', 'A5 C6 E6 -  C6 A5 E5 A5'],
+        ['F',  'F5 A5 C6 -  A5 F5 C5 F5'],
+        ['G',  'G5 B5 D6 G5 B5 D6 G5 B5'],
+        ['G',  'D6 -  C6 B5 A5 G5 D5 .'],
+      ];
+      const chords = { C: [48, 4, 7], G: [43, 4, 7], Am: [45, 3, 7], F: [41, 4, 7] };  // fundamental, terça, quinta
+      const semis = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+      const midi = n => 12 * (Number(n[1]) + 1) + semis[n[0]];
+
+      // um passo = uma semicolcheia
+      const steps = [];
+      bars.forEach(([chord, line], bar) => {
+        const [root, third, fifth] = chords[chord];
+        const notes = line.trim().split(/\s+/);
+        for (let i = 0; i < 16; i++) {
+          const step = {};
+          if (i % 2 === 0) {
+            const e = i / 2;
+            if (notes[e] !== '-' && notes[e] !== '.') {
+              let length = 1;
+              while (notes[e + length] === '-') length++;
+              step.lead = [midi(notes[e]), length * 2];
+            }
+            step.bass = root + [0, 12, 0, 12, 0, 12, fifth, 12][e];
+          }
+          if (bar >= 8) step.arp = root + 24 + [0, third, fifth, 12][i % 4];
+          if (i === 0 || i === 8 || (bar >= 8 && i === 10)) step.kick = true;
+          if (i === 4 || i === 12 || (bar === 15 && i > 12)) step.snare = true;
+          if (i % 4 === 2) step.hat = true;
+          steps.push(step);
+        }
+      });
+      return { steps, stepTime: 60 / 142 / 4 };
+    })();
+
+    /* ---------- Som (sintetizado na hora, sem arquivos) ---------- */
+    const sfx = (() => {
+      const effectsButton = document.getElementById('som');
+      const musicButton = document.getElementById('musica');
+      const next = {};
+      let ac, out, noise, windFilter, windGain, effectsGain, musicGain, pulseLead, pulseArp;
+      let step = 0, stepAt = 0;
+      const on = { effects: true, music: true };      // dois canais independentes
+      const KEY = { effects: 'obra-som', music: 'obra-musica' };
+      try {
+        for (const channel in KEY) on[channel] = localStorage.getItem(KEY[channel]) !== 'off';
+      } catch {}
+      const save = channel => { try { localStorage.setItem(KEY[channel], on[channel] ? 'on' : 'off'); } catch {} };
+      const MUSIC_VOLUME = .34;
+
+      // antes do primeiro gesto nada toca, então os dois botões aparecem desligados
+      const paint = () => {
+        effectsButton.setAttribute('aria-pressed', String(!!ac && on.effects));
+        musicButton.setAttribute('aria-pressed', String(!!ac && on.music));
+      };
+      const ready = () => !!ac && ac.state === 'running';
+      // limita a frequência de cada tipo de som, para centenas de blocos não virarem chiado
+      function gate(key, gap) {
+        if (!on.effects || !ready() || ac.currentTime < (next[key] || 0)) return false;
+        next[key] = ac.currentTime + gap;
+        return true;
+      }
+
+      // o navegador só libera áudio depois de um gesto da pessoa
+      function unlock() {
+        if (!ac) {
+          if (!on.effects && !on.music) return;
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          ac = new Ctx();
+          const limiter = ac.createDynamicsCompressor();
+          limiter.connect(ac.destination);
+          out = ac.createGain();
+          out.gain.value = .5;
+          out.connect(limiter);
+          effectsGain = ac.createGain();
+          effectsGain.gain.value = on.effects ? 1 : 0;
+          effectsGain.connect(out);
+
+          noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+          const data = noise.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+          const wind = ac.createBufferSource();
+          wind.buffer = noise;
+          wind.loop = true;
+          windFilter = ac.createBiquadFilter();
+          windFilter.type = 'bandpass';
+          windFilter.Q.value = 1.4;
+          windGain = ac.createGain();
+          windGain.gain.value = 0;
+          wind.connect(windFilter).connect(windGain).connect(effectsGain);
+          wind.start();
+
+          musicGain = ac.createGain();
+          musicGain.gain.value = on.music ? MUSIC_VOLUME : 0;
+          musicGain.connect(out);
+          pulseLead = pulse(.25);
+          pulseArp = pulse(.125);
+          setInterval(schedule, 25);
+        }
+        if (ac.state !== 'running') ac.resume();
+        paint();
+      }
+
+      function envelope(peak, dur, delay = 0) {
+        const t = ac.currentTime + delay;
+        const g = ac.createGain();
+        g.gain.setValueAtTime(0, ac.currentTime);
+        g.gain.setValueAtTime(.0001, t);
+        g.gain.exponentialRampToValueAtTime(peak, t + .006);
+        g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+        g.connect(effectsGain);
+        return [g, t];
+      }
+      function tone(type, from, to, peak, dur, delay) {
+        const [g, t] = envelope(peak, dur, delay);
+        const o = ac.createOscillator();
+        o.type = type;
+        o.frequency.setValueAtTime(from, t);
+        o.frequency.exponentialRampToValueAtTime(to, t + dur);
+        o.connect(g);
+        o.start(t);
+        o.stop(t + dur + .02);
+      }
+      function burst(type, freq, peak, dur) {
+        const [g, t] = envelope(peak, dur);
+        const source = ac.createBufferSource();
+        source.buffer = noise;
+        const f = ac.createBiquadFilter();
+        f.type = type;
+        f.frequency.value = freq;
+        source.connect(f).connect(g);
+        source.start(t, rand(0, 1));
+        source.stop(t + dur + .02);
+      }
+
+      // onda de pulso, o timbre típico dos consoles de 8 bits
+      function pulse(duty) {
+        const real = new Float32Array(32), imag = new Float32Array(32);
+        for (let n = 1; n < 32; n++) {
+          real[n] = 2 / (n * Math.PI) * Math.sin(2 * Math.PI * n * duty);
+          imag[n] = 2 / (n * Math.PI) * (1 - Math.cos(2 * Math.PI * n * duty));
+        }
+        return ac.createPeriodicWave(real, imag);
+      }
+      const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+      function voice(wave, from, to, t, dur, peak) {
+        const o = ac.createOscillator();
+        const g = ac.createGain();
+        if (typeof wave === 'string') o.type = wave; else o.setPeriodicWave(wave);
+        o.frequency.setValueAtTime(from, t);
+        if (to !== from) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+        g.gain.setValueAtTime(peak, t);
+        g.gain.setValueAtTime(peak * .75, t + dur * .65);
+        g.gain.linearRampToValueAtTime(0, t + dur);
+        o.connect(g).connect(musicGain);
+        o.start(t);
+        o.stop(t + dur + .02);
+      }
+      function drum(freq, t, dur, peak) {
+        const source = ac.createBufferSource();
+        const f = ac.createBiquadFilter();
+        const g = ac.createGain();
+        source.buffer = noise;
+        f.type = 'highpass';
+        f.frequency.value = freq;
+        g.gain.setValueAtTime(peak, t);
+        g.gain.exponentialRampToValueAtTime(.001, t + dur);
+        source.connect(f).connect(g).connect(musicGain);
+        source.start(t, rand(0, 1));
+        source.stop(t + dur + .02);
+      }
+
+      // agenda as notas um pouco à frente, para o ritmo não depender da animação
+      function schedule() {
+        if (!on.music || !ready()) return;
+        const now = ac.currentTime;
+        if (stepAt < now) stepAt = now + .05;
+        while (stepAt < now + .15) {
+          const s = SONG.steps[step], d = SONG.stepTime, t = stepAt;
+          if (s.lead) voice(pulseLead, hz(s.lead[0]), hz(s.lead[0]), t, s.lead[1] * d * .95, .22);
+          if (s.bass) voice('triangle', hz(s.bass), hz(s.bass), t, d * 1.7, .5);
+          if (s.arp) voice(pulseArp, hz(s.arp), hz(s.arp), t, d * .8, .07);
+          if (s.kick) voice('triangle', 160, 45, t, .11, .6);
+          if (s.snare) drum(1500, t, .11, .22);
+          if (s.hat) drum(7500, t, .035, .12);
+          step = (step + 1) % SONG.steps.length;
+          stepAt += d;
+        }
+      }
+
+      // cada botão mexe apenas no próprio canal
+      function toggle(channel) {
+        if (!ac) {
+          // primeiro gesto da visita: liga só o que foi pedido
+          on.effects = on.music = false;
+          on[channel] = true;
+          save(channel);
+          unlock();
+          return;
+        }
+        on[channel] = !on[channel];
+        save(channel);
+        if (channel === 'music' && on.music) { step = 0; stepAt = 0; }   // recomeça do início
+        const gain = channel === 'music' ? musicGain : effectsGain;
+        const level = channel === 'music' ? MUSIC_VOLUME : 1;
+        gain.gain.setTargetAtTime(on[channel] ? level : 0, ac.currentTime, .02);
+        unlock();
+      }
+      effectsButton.addEventListener('click', () => toggle('effects'));
+      musicButton.addEventListener('click', () => toggle('music'));
+      document.addEventListener('visibilitychange', () => {
+        if (!ac) return;
+        if (document.hidden) ac.suspend(); else ac.resume();
+      });
+
+      return {
+        unlock,
+        impact(hits) {            // pancada grave, estilhaço e o tinido do ferro
+          if (!gate('impact', .07)) return;
+          const k = Math.min(1, hits / 25);
+          tone('sine', 150, 38, .25 + .55 * k, .32);
+          burst('lowpass', 900 + 1800 * k, .15 + .35 * k, .18 + .2 * k);
+          if (gate('clang', .35)) [311, 467, 739].forEach((f, i) => tone('triangle', f, f * .98, .09 / (i + 1), .45));
+        },
+        rubble() {                // bloco batendo no chão
+          if (gate('rubble', .04)) burst('bandpass', rand(500, 2400), .12, .06);
+        },
+        place(level) {            // bloco encaixado: a nota sobe junto com a obra
+          if (!gate('place', .055)) return;
+          const steps = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+          // pentatônica de dó, no mesmo tom da música
+          const f = 261.63 * Math.pow(2, steps[Math.min(9, Math.floor(level * 10))] / 12);
+          tone('triangle', f, f, .08, .13);
+        },
+        done() {                  // acorde de obra concluída
+          if (!gate('done', 1)) return;
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone('sine', f, f, .16, .7, i * .09));
+        },
+        wind(speed) {             // assobio da bola cortando o ar
+          if (!ready()) return;
+          const v = Math.max(0, Math.min(1, (speed - 350) / 1800));
+          windGain.gain.setTargetAtTime(v * .3, ac.currentTime, .05);
+          windFilter.frequency.setTargetAtTime(250 + speed * .45, ac.currentTime, .05);
+        },
+      };
+    })();
 
     /* ---------- Montagem ---------- */
     function sampleText(box) {
@@ -307,6 +600,7 @@
       const minX = Math.min(...points.map(p => p[0]));
       const maxX = Math.max(...points.map(p => p[0]));
       const maxY = Math.max(...points.map(p => p[1]));
+      const minY = Math.min(...points.map(p => p[1]));
       floor = H - 8;
       heap = new Array(Math.ceil(W / size) + 1).fill(0);
       dust = [];
@@ -315,6 +609,7 @@
         const b = {
           hx, hy, x: hx, y: hy, vx: 0, vy: 0, a: 0, va: 0, state: SETTLED,
           color: Math.min(27, Math.floor((hx - minX) / (maxX - minX + 1) * 28)),
+          level: (maxY - hy) / (maxY - minY + 1),
         };
         if (animate) fly(b, hx + rand(-90, 90), -rand(20, 220), (maxY - hy) / 190 + rand(0, .45), rand(.7, 1.15));
         return b;
@@ -424,6 +719,8 @@
       }
       if (!hits) return;
       lastHit = clock;
+      broken = true;
+      sfx.impact(hits);
       if (!ball.held) {
         const loss = Math.max(.9, 1 - hits * .0025);
         ball.vx *= loss; ball.vy *= loss;
@@ -444,7 +741,11 @@
         if (b.state === FLYING) {
           const t = (clock - b.t0) / b.dur;
           if (t <= 0) continue;
-          if (t >= 1) { b.state = SETTLED; b.x = b.hx; b.y = b.hy; b.a = 0; continue; }
+          if (t >= 1) {
+            b.state = SETTLED; b.x = b.hx; b.y = b.hy; b.a = 0;
+            sfx.place(b.level);
+            continue;
+          }
           const e = ease(t);
           b.x = b.sx + (b.hx - b.sx) * e;
           b.y = b.sy + (b.hy - b.sy) * e - Math.sin(t * Math.PI) * 46;
@@ -460,6 +761,7 @@
           const ground = floor - heap[col] - size / 2;
           if (b.y >= ground && b.vy > 0) {
             b.y = ground;
+            sfx.rubble();
             if (b.vy > 220) { b.vy *= -.32; b.vx *= .7; b.va *= .6; }
             else {                       // vira entulho e empilha
               b.state = RESTING;
@@ -585,6 +887,7 @@
       const value = blocks.length ? Math.floor(done / blocks.length * 100) : 100;
       if (value === shown) return;
       shown = value;
+      if (value === 100 && broken) { broken = false; sfx.done(); }
       pct.textContent = value + '%';
       bar.style.transform = `scaleX(${value / 100})`;
     }
@@ -597,6 +900,7 @@
       const steps = 4;
       for (let i = 0; i < steps; i++) { stepBall(dt / steps); collide(); }
       stepBlocks(dt);
+      sfx.wind(Math.hypot(ball.vx, ball.vy));
 
       if (!ball.held && clock - lastHit > REBUILD_AFTER && blocks.some(b => b.state >= LOOSE)) rebuild();
 
@@ -625,6 +929,7 @@
     let press = null;
     canvas.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
+      sfx.unlock();
       const p = locate(e);
       Object.assign(pointer, p);
       touched = true;
@@ -646,6 +951,7 @@
       if (speed > 2600) { ball.vx *= 2600 / speed; ball.vy *= 2600 / speed; }
     }
     canvas.addEventListener('pointerup', e => {
+      sfx.unlock();
       const p = locate(e);
       // clique/toque parado arremessa; arrastar (rolagem) não
       if (press && !ball.held && Math.hypot(p.x - press.x, p.y - press.y) < 12) throwAt(p.x, p.y);
@@ -659,7 +965,7 @@
       if (onBall(locate(e.touches[0]))) e.preventDefault();
     }, { passive: false });
 
-    document.getElementById('smash').addEventListener('click', () => { touched = true; demolish(); });
+    document.getElementById('smash').addEventListener('click', () => { sfx.unlock(); touched = true; demolish(); });
 
     let timer, lastSize = '';
     new ResizeObserver(() => {
